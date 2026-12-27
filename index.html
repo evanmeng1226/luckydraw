@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LingoAce 幸运大转盘</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-start: #7A89F3;
+      --bg-end: #5D6EE8;
+      --navy: #1B4D89;
+      --teal: #8AE4DC;
+      --orange: #F57E1A;
+      --orange-dark: #D9650B;
+      --cream: #FFFDF5;
+      --pink: #F496AD;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans SC', sans-serif;
+      background-color: #2c3563;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background: linear-gradient(170deg, var(--bg-start) 0%, #6B7BF0 50%, var(--bg-end) 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(15, 23, 60, 0.55);
+    }
+
+    /* Decorative sweeping ribbons matching brand art */
+    .ribbon-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .font-logo {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Mascot gentle float animation */
+    @keyframes floatCheer {
+
+      0%,
+      100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+
+      50% {
+        transform: translateY(-6px) rotate(1.5deg);
+      }
+    }
+
+    .mascot-float {
+      animation: floatCheer 3s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+
+      0%,
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 0.9;
+      }
+
+      50% {
+        transform: scale(1.25) rotate(15deg);
+        opacity: 1;
+      }
+    }
+
+    .sparkle {
+      animation: twinkle 2.4s ease-in-out infinite;
+    }
+
+    .sparkle-delay {
+      animation-delay: 1.1s;
+    }
+
+    /* Wheel outer glow and lights */
+    .wheel-outer {
+      position: relative;
+      width: 316px;
+      height: 316px;
+      border-radius: 50%;
+      padding: 14px;
+      background: linear-gradient(145deg, #2763AB, #153D6E);
+      box-shadow:
+        0 14px 28px rgba(20, 35, 90, 0.4),
+        inset 0 3px 6px rgba(255, 255, 255, 0.25),
+        0 0 0 4px rgba(138, 228, 220, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 360px) {
+      .wheel-outer {
+        width: 288px;
+        height: 288px;
+      }
+    }
+
+    .wheel-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Rim blinking bulbs */
+    .bulb {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cream);
+      box-shadow: 0 0 6px var(--cream);
+      transform: translate(-50%, -50%);
+      animation: bulbBlink 1.2s infinite alternate;
+    }
+
+    .bulb.alt {
+      background: #FFE57F;
+      box-shadow: 0 0 8px #FFE57F;
+      animation-delay: 0.6s;
+    }
+
+    @keyframes bulbBlink {
+      0% {
+        opacity: 0.45;
+        transform: translate(-50%, -50%) scale(0.85);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.15);
+      }
+    }
+
+    /* Central start button & pointer */
+    .pointer-wrapper {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer-arrow {
+      position: absolute;
+      top: -26px;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-bottom: 28px solid var(--orange);
+      filter: drop-shadow(0 -2px 3px rgba(0, 0, 0, 0.2));
+      transition: border-bottom-color 0.25s;
+    }
+
+    .draw-btn {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 4px solid var(--cream);
+      background: radial-gradient(circle at 35% 30%, #FF9E42, var(--orange) 65%, var(--orange-dark));
+      color: var(--cream);
+      font-weight: 900;
+      font-size: 16px;
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+      box-shadow:
+        0 6px 0 #B34F00,
+        0 10px 20px rgba(0, 0, 0, 0.3),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.25s ease;
+    }
+
+    .draw-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #B34F00, 0 5px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .draw-btn:disabled {
+      cursor: not-allowed;
+      background: linear-gradient(145deg, #9CA3AF, #6B7280);
+      box-shadow: 0 4px 0 #4B5563, 0 6px 12px rgba(0, 0, 0, 0.2);
+      border-color: #E5E7EB;
+      color: #F3F4F6;
+    }
+
+    .draw-btn:disabled+.pointer-arrow,
+    .pointer-wrapper.disabled .pointer-arrow {
+      border-bottom-color: #6B7280;
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Modal pop animation */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.75) translateY(20px);
+      }
+
+      70% {
+        opacity: 1;
+        transform: scale(1.04) translateY(-4px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-pop {
+      animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Background sweeping ribbons inspired by LingoAce visual -->
+    <svg class="ribbon-svg" viewBox="0 0 430 900" fill="none" preserveAspectRatio="xMidYMid slice">
+      <path d="M-30 280 Q 190 190 470 215" stroke="#1B4D89" stroke-width="46" stroke-linecap="round" opacity="0.55" />
+      <path d="M-30 340 Q 210 470 470 390" stroke="#8AE4DC" stroke-width="34" stroke-linecap="round" opacity="0.45" />
+      <circle cx="425" cy="215" r="24" fill="#F496AD" opacity="0.65" />
+      <circle cx="38" cy="640" r="18" fill="#8AE4DC" opacity="0.22" />
+      <circle cx="390" cy="720" r="28" fill="#FFFDF5" opacity="0.12" />
+    </svg>
+
+    <!-- Sound Toggle Button (Top-Right) -->
+    <button
+      id="soundToggleBtn"
+      type="button"
+      aria-label="切换音效"
+      class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-white/20 backdrop-blur-md border border-white/40 text-white flex items-center justify-center text-lg shadow-md active:scale-95 transition">
+      <span id="soundIcon">🔊</span>
+    </button>
+
+    <!-- Header: Logo + Mascot -->
+    <header class="relative z-10 pt-6 pb-1 px-4 flex flex-col items-center">
+      <!-- LingoAce Recreated SVG Logo -->
+      <div class="relative flex items-center justify-center mb-1" aria-label="LingoAce">
+        <svg viewBox="0 0 320 96" class="w-60 h-auto drop-shadow-sm">
+          <!-- Mint teal arc connecting dot of 'i' to 'o' -->
+          <path d="M 74 28 C 95 -2, 148 -2, 165 44" fill="none" stroke="#8AE4DC" stroke-width="5.5" stroke-linecap="round" />
+          <!-- Dot on 'i' -->
+          <circle cx="72" cy="30" r="6" fill="#8AE4DC" />
+          <!-- Text "Ling" -->
+          <text x="16" y="70" font-family="Fredoka, sans-serif" font-weight="700" font-size="58" fill="#FFFDF5" letter-spacing="-1">Ling</text>
+          <!-- Teal 'o' -->
+          <circle cx="163" cy="54" r="14.5" fill="none" stroke="#8AE4DC" stroke-width="9.5" />
+          <!-- Text "Ace" -->
+          <text x="184" y="70" font-family="Fredoka, sans-serif" font-weight="700" font-size="58" fill="#FFFDF5" letter-spacing="-1">Ace</text>
+        </svg>
+      </div>
+
+      <!-- Event Badge -->
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#1B4D89]/80 border border-[#8AE4DC]/50 text-[#FFFDF5] text-xs font-bold tracking-wider shadow-sm mb-1">
+        <span>✨</span>
+        <span>幸运大转盘 · 好礼抽不停</span>
+        <span>✨</span>
+      </div>
+
+      <!-- Cheering Orange Tiger Mascot SVG (Inspired by LingoAce Mascot) -->
+      <div class="relative w-full flex justify-center -mb-5 z-20 pointer-events-none">
+        <!-- Decorative sparkles -->
+        <svg class="sparkle absolute left-10 top-6 w-6 h-6" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L13.8 9.2L21 11L13.8 12.8L12 20L10.2 12.8L3 11L10.2 9.2L12 2Z" fill="#F496AD" />
+        </svg>
+        <svg class="sparkle sparkle-delay absolute right-10 top-4 w-5 h-5" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L13.8 9.2L21 11L13.8 12.8L12 20L10.2 12.8L3 11L10.2 9.2L12 2Z" fill="#FFFDF5" />
+        </svg>
+
+        <svg class="mascot-float w-40 h-32 drop-shadow-lg" viewBox="0 0 200 155" fill="none">
+          <!-- Left ear -->
+          <circle cx="58" cy="46" r="18" fill="#F57E1A" />
+          <circle cx="58" cy="47" r="10" fill="#F496AD" />
+          <!-- Right ear -->
+          <circle cx="130" cy="34" r="17" fill="#F57E1A" />
+          <circle cx="130" cy="35" r="9.5" fill="#F496AD" />
+          <!-- Cheering right arm -->
+          <path d="M138 110 C 165 98, 178 72, 166 64 C 156 58, 142 74, 128 96 Z" fill="#F57E1A" />
+          <circle cx="163" cy="69" r="5" fill="#6E300B" />
+          <circle cx="155" cy="73" r="3" fill="#6E300B" />
+          <circle cx="168" cy="76" r="3" fill="#6E300B" />
+          <!-- Body -->
+          <ellipse cx="96" cy="128" rx="46" ry="30" fill="#F57E1A" />
+          <ellipse cx="100" cy="132" rx="28" ry="20" fill="#FFFDF5" />
+          <!-- Head -->
+          <ellipse cx="98" cy="78" rx="50" ry="42" fill="#F57E1A" />
+          <!-- Forehead stripes -->
+          <path d="M90 38 Q98 46 106 38 Q98 52 90 38Z" fill="#6E300B" />
+          <path d="M74 42 Q81 49 87 43" stroke="#6E300B" stroke-width="5" stroke-linecap="round" />
+          <path d="M112 41 Q118 47 125 40" stroke="#6E300B" stroke-width="5" stroke-linecap="round" />
+          <!-- Side cheek fur (cream white) -->
+          <path d="M46 84 C 46 66, 72 60, 98 60 C 126 60, 150 68, 150 86 L 158 92 L 146 98 L 154 106 L 136 108 C 122 118, 76 120, 56 108 L 42 104 L 52 96 L 40 90 Z" fill="#FFFDF5" />
+          <!-- Cheek stripes -->
+          <path d="M51 74 L63 77" stroke="#6E300B" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M134 73 L145 70" stroke="#6E300B" stroke-width="4.5" stroke-linecap="round" />
+          <!-- Happy smiling eyes -->
+          <path d="M74 72 Q80 62 87 71" stroke="#6E300B" stroke-width="4" stroke-linecap="round" fill="none" />
+          <path d="M108 68 Q115 58 122 67" stroke="#6E300B" stroke-width="4" stroke-linecap="round" fill="none" />
+          <!-- Cute brown nose -->
+          <ellipse cx="99" cy="79" rx="11" ry="7" fill="#6E300B" />
+          <!-- Big happy open mouth -->
+          <path d="M79 89 Q100 84 121 89 C 122 106, 111 114, 100 114 C 89 114, 78 106, 79 89 Z" fill="#A8323E" />
+          <!-- Tongue -->
+          <path d="M86 106 Q100 98 114 106 C 110 113, 90 113, 86 106 Z" fill="#F496AD" />
+          <!-- Little tooth -->
+          <path d="M113 88 L116 95 L118 89 Z" fill="#FFFDF5" />
+          <!-- Blue Tablet held in front -->
+          <g transform="rotate(-10 85 130)">
+            <rect x="64" y="114" width="46" height="32" rx="6" fill="#1B4D89" />
+            <rect x="68" y="118" width="38" height="24" rx="3" fill="#7A89F3" />
+            <line x1="81" y1="116" x2="93" y2="116" stroke="#8AE4DC" stroke-width="2" stroke-linecap="round" />
+          </g>
+          <!-- Left paw holding tablet -->
+          <ellipse cx="64" cy="130" rx="10" ry="8" fill="#F57E1A" />
+        </svg>
+      </div>
+    </header>
+
+    <!-- Main Lucky Wheel Section -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2">
+      <div class="wheel-outer" id="wheelOuter">
+        <!-- Lights container populated by JS -->
+        <div id="bulbsLayer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- Wheel Canvas -->
+        <canvas id="wheelCanvas" class="wheel-canvas"></canvas>
+
+        <!-- Center Draw Button & Pointer -->
+        <div class="pointer-wrapper" id="pointerWrapper">
+          <div class="pointer-arrow"></div>
+          <button id="drawBtn" type="button" class="draw-btn">
+            <span id="drawBtnText">开始<br />抽奖</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Hint -->
+      <p id="drawHint" class="mt-4 text-xs text-[#FFFDF5]/90 font-medium tracking-wide bg-[#1B4D89]/35 px-3.5 py-1.5 rounded-full backdrop-blur-sm text-center">
+        专属惊喜已备好，快来试试手气！
+      </p>
+    </main>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Winning Result Modal -->
+  <div id="winModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm px-5">
+    <div class="modal-pop w-full max-w-[330px] rounded-3xl bg-[#FFFDF5] border-4 border-[#8AE4DC] shadow-2xl overflow-hidden text-center p-6 relative">
+      <div class="text-4xl mb-1">🎉</div>
+      <h2 class="text-xl font-black text-[#1B4D89] tracking-wide">恭喜你中奖啦！</h2>
+      <p class="text-xs text-slate-500 mt-1">虎宝为你送出这份专属好礼</p>
+
+      <!-- Mini Cheering Tiger -->
+      <div class="my-3 flex justify-center">
+        <svg class="w-24 h-20" viewBox="0 0 200 155" fill="none">
+          <circle cx="58" cy="46" r="18" fill="#F57E1A" />
+          <circle cx="58" cy="47" r="10" fill="#F496AD" />
+          <circle cx="130" cy="34" r="17" fill="#F57E1A" />
+          <circle cx="130" cy="35" r="9.5" fill="#F496AD" />
+          <ellipse cx="98" cy="78" rx="50" ry="42" fill="#F57E1A" />
+          <path d="M90 38 Q98 46 106 38 Q98 52 90 38Z" fill="#6E300B" />
+          <path d="M46 84 C 46 66, 72 60, 98 60 C 126 60, 150 68, 150 86 L 158 92 L 146 98 L 154 106 L 136 108 C 122 118, 76 120, 56 108 L 42 104 L 52 96 L 40 90 Z" fill="#FFFDF5" />
+          <path d="M74 72 Q80 62 87 71" stroke="#6E300B" stroke-width="4" stroke-linecap="round" fill="none" />
+          <path d="M108 68 Q115 58 122 67" stroke="#6E300B" stroke-width="4" stroke-linecap="round" fill="none" />
+          <ellipse cx="99" cy="79" rx="11" ry="7" fill="#6E300B" />
+          <path d="M79 89 Q100 84 121 89 C 122 106, 111 114, 100 114 C 89 114, 78 106, 79 89 Z" fill="#A8323E" />
+          <path d="M86 106 Q100 98 114 106 C 110 113, 90 113, 86 106 Z" fill="#F496AD" />
+        </svg>
+      </div>
+
+      <!-- Prize Display Box -->
+      <div class="rounded-2xl bg-gradient-to-r from-[#7A89F3]/15 via-[#8AE4DC]/25 to-[#F496AD]/15 border-2 border-dashed border-[#F57E1A] py-3.5 px-4 mb-5">
+        <p class="text-[11px] font-bold text-[#1B4D89]/70 uppercase tracking-wider mb-1">获得奖品</p>
+        <p id="wonPrizeText" class="text-lg font-black text-[#F57E1A] break-words leading-snug"></p>
+      </div>
+
+      <button
+        id="closeWinModalBtn"
+        type="button"
+        class="w-full py-3 rounded-full bg-gradient-to-r from-[#F57E1A] to-[#FF9E42] text-white font-black text-base shadow-md active:scale-95 transition">
+        太棒了！收下好礼
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Palette for alternating wheel segments
+      const SEGMENT_COLORS = [
+        '#8AE4DC', // Mint teal
+        '#FFFDF5', // Cream white
+        '#FFE699', // Soft yellow
+        '#F9C0CF', // Soft pink
+        '#FFD1A3', // Light orange
+        '#B8D8FA', // Sky blue
+      ];
+
+      // 手动在此处管理奖品和权重（概率将按权重自动计算）
+      const prizes = [
+        {name: '一等奖：iPad 平板', weight: 5},
+        {name: '二等奖：LingoAce 定制书包', weight: 10},
+        {name: '三等奖：虎宝毛绒公仔', weight: 20},
+        {name: '四等奖：100元课程代金券', weight: 25},
+        {name: '五等奖：定制文具礼盒', weight: 25},
+        {name: '幸运奖：精美贴纸一套', weight: 15},
+      ];
+
+      // Runtime-only session state (resets on page refresh)
+      let hasDrawn = false;
+      let isSpinning = false;
+      let currentRotation = 0; // radians
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      // DOM elements
+      const wheelCanvas = document.getElementById('wheelCanvas');
+      const wheelCtx = wheelCanvas.getContext('2d');
+      const bulbsLayer = document.getElementById('bulbsLayer');
+      const drawBtn = document.getElementById('drawBtn');
+      const drawBtnText = document.getElementById('drawBtnText');
+      const pointerWrapper = document.getElementById('pointerWrapper');
+      const drawHint = document.getElementById('drawHint');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundIcon = document.getElementById('soundIcon');
+
+      const winModal = document.getElementById('winModal');
+      const wonPrizeText = document.getElementById('wonPrizeText');
+      const closeWinModalBtn = document.getElementById('closeWinModalBtn');
+
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+
+      // --- Web Audio API Synthesizer ---
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => { });
+        }
+      }
+
+      function playClickSound() {
+        if (!soundEnabled) return;
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(340, audioCtx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.055);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.06);
+      }
+
+      function playTickSound() {
+        if (!soundEnabled) return;
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(420, audioCtx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      }
+
+      function playWinFanfare() {
+        if (!soundEnabled) return;
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        const now = audioCtx.currentTime;
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          const start = now + i * 0.1;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.46);
+        });
+      }
+
+      soundToggleBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) playClickSound();
+      });
+
+      // --- Wheel Bulbs ---
+      function renderBulbs() {
+        bulbsLayer.innerHTML = '';
+        const count = 16;
+        const radiusPct = 47.8;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const x = 50 + Math.cos(angle) * radiusPct;
+          const y = 50 + Math.sin(angle) * radiusPct;
+          const bulb = document.createElement('span');
+          bulb.className = 'bulb' + (i % 2 === 1 ? ' alt' : '');
+          bulb.style.left = `${x}%`;
+          bulb.style.top = `${y}%`;
+          bulbsLayer.appendChild(bulb);
+        }
+      }
+
+      // --- Wheel Canvas Rendering ---
+      function resizeWheelCanvas() {
+        const rect = wheelCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        wheelCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        wheelCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        drawWheel();
+      }
+
+      function wrapPrizeLabel(text, maxChars) {
+        if (text.length <= maxChars) return [text];
+        // Split at colon if present
+        const colonIdx = text.indexOf('：');
+        if (colonIdx !== -1 && colonIdx < text.length - 1) {
+          const first = text.slice(0, colonIdx);
+          const second = text.slice(colonIdx + 1);
+          if (second.length > maxChars) {
+            return [first, second.slice(0, maxChars), second.slice(maxChars)];
+          }
+          return [first, second];
+        }
+        return [text.slice(0, maxChars), text.slice(maxChars)];
+      }
+
+      function drawWheel() {
+        const w = wheelCanvas.width;
+        const h = wheelCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const radius = Math.min(cx, cy);
+        const count = prizes.length;
+        const arc = (Math.PI * 2) / count;
+
+        wheelCtx.clearRect(0, 0, w, h);
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(currentRotation);
+
+        for (let i = 0; i < count; i++) {
+          const startAngle = i * arc - Math.PI / 2;
+          const endAngle = startAngle + arc;
+          const color = SEGMENT_COLORS[i % SEGMENT_COLORS.length];
+
+          // Segment slice
+          wheelCtx.beginPath();
+          wheelCtx.moveTo(0, 0);
+          wheelCtx.arc(0, 0, radius, startAngle, endAngle);
+          wheelCtx.closePath();
+          wheelCtx.fillStyle = color;
+          wheelCtx.fill();
+          wheelCtx.lineWidth = Math.max(2, radius * 0.015);
+          wheelCtx.strokeStyle = '#1B4D89';
+          wheelCtx.stroke();
+
+          // Segment text
+          wheelCtx.save();
+          wheelCtx.rotate(startAngle + arc / 2);
+          wheelCtx.textAlign = 'center';
+          wheelCtx.textBaseline = 'middle';
+          wheelCtx.fillStyle = '#1B4D89';
+
+          const fontSize = Math.max(11, Math.round(radius * (count > 7 ? 0.085 : 0.095)));
+          wheelCtx.font = `700 ${fontSize}px "Noto Sans SC", sans-serif`;
+
+          const lines = wrapPrizeLabel(prizes[i].name, count > 7 ? 6 : 7);
+          const textDist = radius * 0.66;
+          const lineHeight = fontSize * 1.25;
+
+          wheelCtx.translate(textDist, 0);
+          wheelCtx.rotate(Math.PI / 2);
+          lines.forEach((line, li) => {
+            const yOffset = (li - (lines.length - 1) / 2) * lineHeight;
+            wheelCtx.fillText(line, 0, yOffset, radius * 0.56);
+          });
+
+          wheelCtx.restore();
+        }
+
+        wheelCtx.restore();
+      }
+
+      // --- Weighted Random Winner Selection ---
+      function pickWinnerIndex() {
+        const totalWeight = prizes.reduce((sum, p) => sum + Math.max(1, Number(p.weight) || 1), 0);
+        let rand = Math.random() * totalWeight;
+        for (let i = 0; i < prizes.length; i++) {
+          rand -= Math.max(1, Number(prizes[i].weight) || 1);
+          if (rand <= 0) return i;
+        }
+        return prizes.length - 1;
+      }
+
+      // --- Spin Animation (Physics Ease-Out + Tick Sounds) ---
+      function startSpin() {
+        if (hasDrawn || isSpinning || prizes.length < 2) return;
+        playClickSound();
+
+        isSpinning = true;
+        drawBtn.disabled = true;
+
+        const winnerIdx = pickWinnerIndex();
+        const count = prizes.length;
+        const arc = (Math.PI * 2) / count;
+
+        // Calculate target rotation so winnerIdx lands under top pointer (-Math.PI / 2)
+        const jitter = (Math.random() - 0.5) * arc * 0.55;
+        const targetOffset = (Math.PI * 2) - ((winnerIdx + 0.5) * arc + jitter);
+        const fullSpins = 6 + Math.floor(Math.random() * 2); // 6-7 full rotations
+        const startRotation = currentRotation;
+        const currentMod = ((currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = targetOffset - currentMod;
+        if (delta <= 0) delta += Math.PI * 2;
+        const totalDelta = fullSpins * Math.PI * 2 + delta;
+
+        const duration = 4800; // ms
+        const startTime = performance.now();
+        let lastSegIdx = Math.floor((((Math.PI * 2) - currentMod) % (Math.PI * 2)) / arc);
+
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          const eased = easeOutCubic(t);
+          currentRotation = startRotation + totalDelta * eased;
+          drawWheel();
+
+          // Tick sound on segment boundary cross
+          const norm = ((currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const currentSegIdx = Math.floor((((Math.PI * 2) - norm) % (Math.PI * 2)) / arc);
+          if (currentSegIdx !== lastSegIdx) {
+            lastSegIdx = currentSegIdx;
+            playTickSound();
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            isSpinning = false;
+            hasDrawn = true;
+            lockDrawButton();
+            showWinModal(prizes[winnerIdx].name);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function lockDrawButton() {
+        drawBtn.disabled = true;
+        drawBtnText.innerHTML = '已抽奖';
+        pointerWrapper.classList.add('disabled');
+        drawHint.textContent = '您已完成本次抽奖，感谢您的参与！';
+      }
+
+      drawBtn.addEventListener('click', startSpin);
+
+      // --- Confetti Celebration ---
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
+      function launchConfetti() {
+        const rect = confettiCanvas.getBoundingClientRect();
+        confettiCanvas.width = rect.width;
+        confettiCanvas.height = rect.height;
+        const colors = ['#F57E1A', '#8AE4DC', '#F496AD', '#FFE699', '#FFFDF5', '#7A89F3'];
+        confettiParticles = Array.from({length: 85}, () => ({
+          x: confettiCanvas.width * Math.random(),
+          y: -20 - Math.random() * 140,
+          w: 7 + Math.random() * 6,
+          h: 5 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 2.5 + Math.random() * 3.8,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10,
+        }));
+
+        function update() {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          let alive = false;
+          confettiParticles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < confettiCanvas.height + 20) alive = true;
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate((p.rot * Math.PI) / 180);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            confettiCtx.restore();
+          });
+          if (alive) {
+            confettiAnimId = requestAnimationFrame(update);
+          } else {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        }
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        update();
+      }
+
+      // --- Winning Modal ---
+      function showWinModal(prizeName) {
+        wonPrizeText.textContent = prizeName;
+        winModal.classList.remove('hidden');
+        winModal.classList.add('flex');
+        playWinFanfare();
+        launchConfetti();
+      }
+
+      closeWinModalBtn.addEventListener('click', () => {
+        playClickSound();
+        winModal.classList.add('hidden');
+        winModal.classList.remove('flex');
+      });
+
+      // --- Initialization ---
+      window.addEventListener('resize', resizeWheelCanvas);
+      window.addEventListener('load', () => {
+        renderBulbs();
+        resizeWheelCanvas();
+      });
+    })();
+  </script>
+</body>
+
+</html>
